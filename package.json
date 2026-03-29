@@ -1,0 +1,24 @@
+{
+  "name": "chat-system-monorepo",
+  "private": true,
+  "workspaces": [
+    "apps/backend/user-service",
+    "apps/backend/chat-service",
+    "apps/frontend"
+  ],
+  "scripts": {
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "build": "npm run build -w @chat/user-service && npm run build -w @chat/chat-service && npm run build -w @chat/frontend",
+    "start:user": "npm run start:dev -w @chat/user-service",
+    "start:chat": "npm run start:dev -w @chat/chat-service",
+    "start:frontend": "npm run dev -w @chat/frontend",
+    "test:e2e": "npm run test:e2e -w @chat/chat-service",
+    "verify:docker": "docker version && docker compose version",
+    "verify:postgres": "docker compose up -d postgres && docker compose exec postgres pg_isready -U app"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

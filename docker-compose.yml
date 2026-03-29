@@ -1,0 +1,103 @@
+# PDF: two backend services (User + Chat), each with 2+ instances; React frontend.
+# GraphQL: user-service :4001 / :4011, chat-service :4002 / :4012.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d postgres"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+
+  user-service-1:
+    build:
+      context: .
+      dockerfile: apps/backend/user-service/Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: 4001
+      DATABASE_URL: postgresql://app:app@postgres:5432/user_service
+      TYPEORM_SYNCHRONIZE: "false"
+    ports:
+      - "4001:4001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  user-service-2:
+    build:
+      context: .
+      dockerfile: apps/backend/user-service/Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: 4001
+      DATABASE_URL: postgresql://app:app@postgres:5432/user_service
+      TYPEORM_SYNCHRONIZE: "false"
+    ports:
+      - "4011:4001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  chat-service-1:
+    build:
+      context: .
+      dockerfile: apps/backend/chat-service/Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: 4002
+      DATABASE_URL: postgresql://app:app@postgres:5432/chat_service
+      USER_SERVICE_URL: http://user-service-1:4001/graphql
+      TYPEORM_SYNCHRONIZE: "false"
+    ports:
+      - "4002:4002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      user-service-1:
+        condition: service_started
+
+  chat-service-2:
+    build:
+      context: .
+      dockerfile: apps/backend/chat-service/Dockerfile
+    environment:
+      NODE_ENV: production
+      PORT: 4002
+      DATABASE_URL: postgresql://app:app@postgres:5432/chat_service
+      USER_SERVICE_URL: http://user-service-1:4001/graphql
+      TYPEORM_SYNCHRONIZE: "false"
+    ports:
+      - "4012:4002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      user-service-1:
+        condition: service_started
+
+  frontend:
+    build:
+      context: .
+      dockerfile: apps/frontend/Dockerfile
+      args:
+        VITE_USER_GRAPHQL_URL: http://localhost:4001/graphql
+        VITE_CHAT_GRAPHQL_WS: ws://localhost:4002/graphql
+        VITE_CHAT_GRAPHQL_HTTP: http://localhost:4002/graphql
+    ports:
+      - "5173:80"
+    depends_on:
+      - user-service-1
+      - chat-service-1
+
+volumes:
+  postgres_data:

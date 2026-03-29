@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/apollo.ts","./src/main.tsx","./src/vite-env.d.ts","./src/graphql/chat.ts","./src/graphql/user.ts"],"version":"5.8.3"}
